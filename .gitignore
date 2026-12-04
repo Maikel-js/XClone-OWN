@@ -1,0 +1,7 @@
+/src/backend/node_modules
+/src/backend/package-lock.json
+/src/backend/package.json
+.env
+/src/backend/package-lock.json
+/src/backend/package.json
+/src/backend/.env

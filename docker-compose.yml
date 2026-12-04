@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: xclone_postgres
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xclone_user -d xclone"]
+      interval: 10s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+
+    environment:
+      POSTGRES_DB: x_postgres
+      POSTGRES_USER: xclone_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: ./src/backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build: ./src/frontend
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+
