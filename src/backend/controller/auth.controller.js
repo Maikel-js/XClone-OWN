@@ -12,7 +12,7 @@ async function register(req, res) {
             })
         }
 
-        if (username < 5 || username > 15) {
+        if (username.length < 5 || username.length > 15) {
             return res.status(400).json({
                 error: "Tu nombre de usuario debe tener entre 5 y 15 caracteres"    
             })
