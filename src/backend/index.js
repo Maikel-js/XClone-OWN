@@ -2,9 +2,11 @@ const express = require('express');
 const app = express();
 const port = 3000;
 
-const { pool } = require('./db')
+const authRouter = require('./route/auth.route');
 
 app.use(express.json());
+
+app.use('/auth', authRouter)
 
 app.get('/health', (req, res) => {
   res.send('Hello World!');
