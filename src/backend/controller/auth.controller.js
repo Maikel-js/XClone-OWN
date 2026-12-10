@@ -2,23 +2,39 @@ const authService = require('../service/auth.service')
 
 async function register(req, res) {
     try {
+        const regex = /^\w+$/;
+
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+
         const { username, displayName, email, password } = req.body;
 
-        if (!username || 
-            typeof username !== "string" || 
-            username.trim() === "" ) {
+        if (typeof username !== "string") {
+            return res.status(400).json({
+                error: "dato ingresado invalido"
+            })
+        }
+
+        const normalizedUsername = username.trim()
+
+        if (!regex.test(normalizedUsername)) {
+            return res.status(400).json({
+                error: "El nombre contiene caracteres invalidos"
+            })
+        } 
+
+        if (!normalizedUsername || 
+            typeof normalizedUsername !== "string" || 
+            normalizedUsername.trim() === "" ) {
             return res.status(400).json({
                 error: "Faltan campos por insertar o los cmapos deben ser validos"
             })
         }
 
-        if (username.length < 5 || username.length > 15) {
+        if (normalizedUsername.length < 5 || normalizedUsername.length > 15) {
             return res.status(400).json({
                 error: "Tu nombre de usuario debe tener entre 5 y 15 caracteres"    
             })
         }
-
-        const normalizedUsername = username.trim()
 
         if (displayName !== undefined &&
             typeof displayName !== "string"
@@ -38,6 +54,12 @@ async function register(req, res) {
         }
 
         const normalizedEmail = email.trim();
+
+        if (!emailRegex.test(normalizedEmail)) {
+            return res.status(400).json({
+                error: "Tu correo electronico no es valido"
+            })
+        }
 
         if (!password ||
             typeof password !== "string"
