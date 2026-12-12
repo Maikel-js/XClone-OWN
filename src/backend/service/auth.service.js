@@ -40,6 +40,41 @@ async function registerUser(username, displayName, email, password) {
     // return insertResult.rows[0];
 }
 
+async function verifyRegistrationCode(email, code) {
+    const result =  await pool.query(
+        `SELECT username, display_name, email, password_hash, verification_code_hash, expires_at FROM tempo_register WHERE email = $1`,
+        [email]
+    )
+
+    if (result.rows.length === 0) {
+        throw new Error('El correo no existe')
+    }
+
+    const pendingRegistration = result.rows[0]
+
+    const codeIsValid = await bcrypt.compare(
+        code,
+        pendingRegistration.verification_code_hash
+    )
+
+    if (Date.now() >= pendingRegistration.expires_at ) {
+        throw new Error('Codigo vencido')
+    }
+    
+    if (codeIsValid === false) {
+        throw new Error('Codigo invalido')
+    }
+
+    return pendingRegistration
+}
+
+async function createUserFromPendingRegistration(pendingRegistration) {
+    const userResult = await pool.query(
+        `INSERT INTO "User" (username, display_name, email, password_hash) VALUES ($1, $2, $3, $4) RETURNING  id, username, "display_name", email, password_hash`,
+        [pendingRegistration.username, pendingRegistration.display_name, pendingRegistration.email, pendingRegistration.password_hash]
+    )
+}
+
 module.exports = {
     registerUser
 }

@@ -20,11 +20,11 @@ async function register(req, res) {
             return res.status(400).json({
                 error: "El nombre contiene caracteres invalidos"
             })
-        } 
+        }
 
-        if (!normalizedUsername || 
-            typeof normalizedUsername !== "string" || 
-            normalizedUsername.trim() === "" ) {
+        if (!normalizedUsername ||
+            typeof normalizedUsername !== "string" ||
+            normalizedUsername.trim() === "") {
             return res.status(400).json({
                 error: "Faltan campos por insertar o los cmapos deben ser validos"
             })
@@ -32,7 +32,7 @@ async function register(req, res) {
 
         if (normalizedUsername.length < 5 || normalizedUsername.length > 15) {
             return res.status(400).json({
-                error: "Tu nombre de usuario debe tener entre 5 y 15 caracteres"    
+                error: "Tu nombre de usuario debe tener entre 5 y 15 caracteres"
             })
         }
 
@@ -74,19 +74,18 @@ async function register(req, res) {
                 error: "la contraseña debe tener minimo 10 caracteres"
             })
         }
-        
-        const user = await authService.registerUser(normalizedUsername, displayName, normalizedEmail, password)
 
-        return res.status(201).json({
-            state: "success",
-            user
+        await authService.registerUser(normalizedUsername, displayName, normalizedEmail, password)
+
+        return res.status(202).json({
+            state: "pending_verification",
         })
-    }catch(err){
+    } catch (err) {
         if (err.code === "USER_ALREADY_EXISTS") {
             return res.status(409).json({
                 error: "Este usuario ya existe con este correo o nombre"
             })
-        }else{
+        } else {
             return res.status(500).json({
                 error: 'error interno del servicio'
             })
@@ -94,6 +93,39 @@ async function register(req, res) {
     }
 }
 
+async function verifyEmail(req, res) {
+    try {
+        const regex = /^\d{6}$/
+
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+
+        const { email, code } = req.body;
+
+        if (typeof code !== "string" ||
+            !regex.test(code)
+        ) {
+            return res.status(400).json({
+                error: "Codigo invalido"
+            })
+        }
+
+        if (typeof email !== "string" ||
+            !emailRegex.test(email)
+        ) {
+            return res.status(400).json({
+                error: "correo invalido"
+            })
+        }
+
+        // res.status(201).json({
+        //     state: "success"
+        // })
+    }catch(err){
+        throw err.message
+    }
+}
+
 module.exports = {
-    register
+    register,
+    verifyEmail
 };
