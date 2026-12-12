@@ -117,11 +117,18 @@ async function verifyEmail(req, res) {
             })
         }
 
-        // res.status(201).json({
-        //     state: "success"
-        // })
-    }catch(err){
-        throw err.message
+        const pendingRegistration = await authService.verifyRegistrationCode(email, code)
+
+        const createdUser = await authService.createUserFromPendingRegistration(pendingRegistration)
+
+        return res.status(201).json({
+            state: "success",
+            createdUser
+        })
+    }catch(error){
+        return res.status(500).json({
+            error: "Ha ocurrido un error inesperado en el servidor"
+        })
     }
 }
 

@@ -58,11 +58,15 @@ async function verifyRegistrationCode(email, code) {
     )
 
     if (Date.now() >= pendingRegistration.expires_at ) {
-        throw new Error('Codigo vencido')
+        const error = new Error('Este codigo a expirado o vencido, por favor vuelve a pedir otro');
+        error.code = "CODE_EXPIRED";
+        throw error;
     }
     
     if (codeIsValid === false) {
-        throw new Error('Codigo invalido')
+        const error = new Error('Este codigo es invalido');
+        error.code = "CODE_INVALID";
+        throw error;
     }
 
     return pendingRegistration
@@ -70,11 +74,15 @@ async function verifyRegistrationCode(email, code) {
 
 async function createUserFromPendingRegistration(pendingRegistration) {
     const userResult = await pool.query(
-        `INSERT INTO "User" (username, display_name, email, password_hash) VALUES ($1, $2, $3, $4) RETURNING  id, username, "display_name", email, password_hash`,
+        `INSERT INTO "User" (username, "displayName", email, "passwordHash") VALUES ($1, $2, $3, $4) RETURNING  id, username, "displayName", email`,
         [pendingRegistration.username, pendingRegistration.display_name, pendingRegistration.email, pendingRegistration.password_hash]
     )
+
+    return userResult.rows[0]
 }
 
 module.exports = {
-    registerUser
+    registerUser,
+    verifyRegistrationCode,
+    createUserFromPendingRegistration
 }
