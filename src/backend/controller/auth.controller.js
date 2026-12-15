@@ -101,6 +101,12 @@ async function verifyEmail(req, res) {
 
         const { email, code } = req.body;
 
+        if (!code) {
+            return res.status(400).json({
+                error: "Se requiere el codigo de verificacion"
+            })
+        }
+
         if (typeof code !== "string" ||
             !regex.test(code)
         ) {
@@ -126,9 +132,36 @@ async function verifyEmail(req, res) {
             createdUser
         })
     }catch(error){
-        return res.status(500).json({
-            error: "Ha ocurrido un error inesperado en el servidor"
-        })
+        switch (error.code) {
+            case "CODE_INVALID":
+                res.status(400).json({
+                    error: "Codigo invalido"
+                })
+                break;
+            
+            case "CODE_EXPIRED":
+                res.status(400).json({
+                    error: "El codigo ha expirado"
+                })
+                break;
+            
+            case "REQUIRED_CODE":
+                res.status(400).json({
+                    error: "Se requiere el codigo para continuar"
+                })
+                break;
+
+            case "NON_EXISTENT_EMAIL":
+                res.status(404).json({
+                    error: "Correo inexistente"
+                })
+                break;
+            default:
+                res.status(500).json({
+                    error: "Error inesperado en el servidor"
+                })
+                break;
+        }
     }
 }
 
