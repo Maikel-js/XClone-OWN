@@ -2,6 +2,8 @@ const { pool } = require('../db');
 const crypto = require('crypto')
 const bcrypt = require('bcrypt');
 
+const jwt = require('jsonwebtoken')
+
 const emailService = require('./email.service');
 
 async function registerUser(username, displayName, email, password) {
@@ -50,18 +52,60 @@ async function registerUser(username, displayName, email, password) {
         )
 
         await emailService.sendVerificationCode(email, verification_code)
-
         // const insertResult = await pool.query('INSERT INTO "User" (username, "displayName", email, "passwordHash") VALUES ($1, $2, $3, $4) RETURNING  id, username, "displayName", email',
         //     [username, displayNameOptional, email, hashedPassword])
         // return insertResult.rows[0];
-    }catch(err){
+    } catch (err) {
         if (err.code === "23505") {
             const error = new Error('Ya existe un usuario con ese correo electrónico o nombre de usuario');
             error.code = "USER_ALREADY_EXISTS";
             throw error;
         }
-        console.error( err.code, err.command, err.responseCode)
-        throw err   
+        console.error(err.code, err.command, err.responseCode)
+        throw err
+    }
+}
+
+async function loginUser(loginEmail, password) {
+    const userResult = await pool.query(
+        `SELECT id, "passwordHash", username, "displayName", email FROM "User" WHERE email = $1`,
+        [loginEmail]
+    )
+
+    if (!userResult.rows[0]) {
+        const error = new Error("Ingrese los datos correctamente o registrese en caso de no haberlo hecho ya");
+        error.code = "INVALID_CREDENTIALS"
+        throw error
+    }
+
+    const userFinded = userResult.rows[0]
+
+    const userValid = await bcrypt.compare(
+        password,
+        userFinded.passwordHash,
+    )
+
+    if (userValid === false) {
+        const error = new Error("Ingrese los datos correctamente o registrese en caso de no haberlo hecho ya");
+        error.code = "INVALID_CREDENTIALS"
+        throw error
+    }
+
+    const { id , username, displayName, email } = userFinded
+
+    const user = {
+        id,
+        username,
+        email,
+        displayName
+    }
+
+    const token = jwt.sign({ id: userFinded.id, email: userFinded.email },
+        process.env.JWT_SECRET, { expiresIn: '1h' });
+    
+    return {
+        token,
+        user
     }
 }
 
@@ -134,5 +178,6 @@ async function createUserFromPendingRegistration(pendingRegistration) {
 module.exports = {
     registerUser,
     verifyRegistrationCode,
-    createUserFromPendingRegistration
+    createUserFromPendingRegistration,
+    loginUser
 }

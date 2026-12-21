@@ -30,7 +30,7 @@ async function register(req, res) {
             })
         }
 
-        if (normalizedUsername.length < 5 || normalizedUsername.length > 15) {
+        if (normalizedUsername.length < 3 || normalizedUsername.length > 25) {
             return res.status(400).json({
                 error: "Tu nombre de usuario debe tener entre 5 y 15 caracteres"
             })
@@ -131,20 +131,20 @@ async function verifyEmail(req, res) {
             state: "success",
             createdUser
         })
-    }catch(error){
+    } catch (error) {
         switch (error.code) {
             case "CODE_INVALID":
                 res.status(400).json({
                     error: "Codigo invalido"
                 })
                 break;
-            
+
             case "CODE_EXPIRED":
                 res.status(400).json({
                     error: "El codigo ha expirado"
                 })
                 break;
-            
+
             case "REQUIRED_CODE":
                 res.status(400).json({
                     error: "Se requiere el codigo para continuar"
@@ -165,7 +165,44 @@ async function verifyEmail(req, res) {
     }
 }
 
+async function login(req, res) {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || typeof email !== "string") {
+            return res.status(400).json({
+                error: "email ausente o invalido"
+            })
+        }
+
+        if (!password || typeof password !== "string") {
+            return res.status(400).json({
+                error: "contraseña ausente o invalida"
+            })
+        }
+
+        const userLoged = await authService.loginUser(email, password)
+
+        res.status(200).json({
+            state: "success",
+            userLoged
+        })
+    } catch (error) {
+        if (error.code === "INVALID_CREDENTIALS") {
+            return res.status(401).json({
+                error: "Credenciales invalidas"
+            })
+        }
+
+        console.error(error, error.message, error.code)
+        // return res.status(500).json({
+        //     error: "error inesperado en el servidor"
+        // })
+    }
+}
+
 module.exports = {
     register,
-    verifyEmail
+    verifyEmail,
+    login
 };
