@@ -8,7 +8,7 @@ async function getAllPosts(cursor) {
     }
 
     const parsed = new Date(cursor)
-    
+
     if (Number.isNaN(parsed.getTime())) {
         const error = new Error('Fecha invalida')
         error.code = "INVALID_DATE"
@@ -21,6 +21,27 @@ async function getAllPosts(cursor) {
     )
 
     return result.rows
+}
+
+async function getPostById(postId) {
+    if (!postId || typeof postId !== "number" || Number.isNaN(postId)) {
+        const error = new Error('identificador del post invalido o inexistente')
+        error.code = 'INVALID_ID'
+        throw error
+    }
+
+    const result = await pool.query(
+        'SELECT id, content, "mediaUrl", "authorId", "placeId", "createdAt" FROM "Post" WHERE id = $1',
+        [postId]        
+    )
+
+    if (!result.rows[0]) {
+        const error = new Error('Este post no existe')
+        error.code = "UNEXISTED_POST"
+        throw error
+    }
+
+    return result.rows[0]
 }
 
 async function createPost(authorId, content, mediaUrl, placeId) {
@@ -60,7 +81,7 @@ async function editPost(postId, content, authorId, mediaUrl, placeId) {
 
     if (!result.rows[0]) {
         const error = new Error('No existe este Post')
-        error.code = 'POST_UNEXISTED'
+        error.code = 'UNEXISTED_POST'
         throw error
     }
 
@@ -105,6 +126,7 @@ async function deletePost(postId, authorId) {
 
 module.exports = {
     getAllPosts,
+    getPostById,
     createPost,
     editPost,
     deletePost
